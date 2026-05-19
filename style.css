@@ -1,0 +1,148 @@
+/* Fonts & Core Styling */
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f1f5f9;
+  color: #1e293b;
+}
+
+html, body {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Map Styling */
+#map {
+  height: 240px;
+  width: 100%;
+  border-radius: 1.25rem;
+  z-index: 10;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Bottom Nav bar fix */
+#bottomNav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Scrollbar customization */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Tab Transitions */
+.tab-page {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.tab-page.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Animations */
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.animate-heartbeat {
+  animation: heartbeat 2s infinite;
+}
+
+/* Custom scrollbar for chat message area */
+#chatMessages::-webkit-scrollbar {
+  width: 5px;
+}
+#chatMessages::-webkit-scrollbar-track {
+  background: transparent;
+}
+#chatMessages::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 99px;
+}
+#chatMessages::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Chat bubles styling tweaks */
+.chat-bubble-ai {
+  border-bottom-left-radius: 0.25rem !important;
+}
+.chat-bubble-user {
+  border-bottom-right-radius: 0.25rem !important;
+}
+
+/* Leaflet Map details popup design */
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem !important;
+  font-family: 'Inter', sans-serif;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+.leaflet-popup-tip {
+  background: white;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 420px) {
+  #appShell {
+    max-width: 100% !important;
+    height: 100dvh !important;
+    border-radius: 0 !important;
+    border-width: 0 !important;
+  }
+
+  #mainContent {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-bottom: 6rem !important;
+  }
+
+  #bottomNav {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 9999 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #map {
+    height: 200px;
+  }
+
+  #chatMessages {
+    max-height: 48vh;
+  }
+}
+
+/* Mic Recording active animation */
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.mic-recording {
+  background-color: #ef4444 !important;
+  color: white !important;
+  animation: micPulse 1.5s infinite;
+}
+
+/* Med Item styling */
+.med-item {
+  transition: all 0.2s ease;
+}
+.med-item:hover {
+  transform: translateY(-1px);
+}

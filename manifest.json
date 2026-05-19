@@ -1,0 +1,27 @@
+{
+  "name": "ShëndetiKS",
+  "short_name": "ShëndetiKS",
+  "id": "./",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "lang": "sq",
+  "description": "Platformë digjitale shëndetësore për Kosovë me barnatore reale dhe hartë.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2785/2785482.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2785/2785482.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

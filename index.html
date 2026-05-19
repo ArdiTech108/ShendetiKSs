@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#047857">
+    <title>ShëndetiKS - Platforma Digjitale e Shëndetit</title>
+    <link rel="manifest" href="manifest.json">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet.js Maps CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet.js Maps JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(0,0,0,0.1)',
+                        'glass': '0 8px 32px 0 rgba(16, 185, 129, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen bg-slate-100 flex justify-center items-center p-0 md:p-6">
+
+    <!-- Device Container (iOS Simulator look) -->
+    <div class="w-full max-w-md h-[100vh] md:h-[880px] md:rounded-[40px] md:border-8 md:border-slate-800 shadow-2xl relative overflow-hidden flex flex-col bg-white" id="appShell">
+        
+        <!-- App Header (Branding & City Selector) -->
+        <div class="bg-gradient-to-b from-emerald-700 to-emerald-600 text-white px-5 pt-2 pb-5 rounded-b-[2rem] shadow-md z-20 flex flex-col space-y-2">
+            <!-- iOS Status Bar Simulation -->
+            <div class="flex justify-between items-center text-[10px] font-semibold px-1 opacity-90 select-none pointer-events-none">
+                <span id="currentTime">--:--</span>
+                <!-- Notch/Speaker Simulation for Desktop view -->
+                <div class="hidden md:block w-28 h-4 bg-slate-800 rounded-b-xl absolute top-0 left-1/2 -translate-x-1/2 z-50"></div>
+                <div class="flex items-center space-x-1.5">
+                    <i class="fas fa-signal"></i>
+                    <i class="fas fa-wifi"></i>
+                    <div class="flex items-center space-x-0.5">
+                        <i class="fas fa-battery-three-quarters text-xs"></i>
+                        <span>80%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1">
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center animate-pulse">
+                        <i class="fas fa-heartbeat text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base tracking-wide uppercase">Shëndeti<span class="text-emerald-300">KS</span></h1>
+                        <p class="text-[10px] text-emerald-100">Kujdesi yt shëndetësor digjital</p>
+                    </div>
+                </div>
+                <!-- SOS Alert quick action -->
+                <button onclick="triggerSOS()" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white text-xs font-extrabold px-3 py-1.5 rounded-full shadow-lg flex items-center space-x-1 animate-heartbeat">
+                    <i class="fas fa-phone-alt"></i>
+                    <span>SOS 194</span>
+                </button>
+            </div>
+
+            <!-- Global City Selector & AQI -->
+            <div class="flex space-x-2">
+                <div class="relative flex-grow">
+                    <i class="fas fa-map-marker-alt absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-200"></i>
+                    <select id="appCitySelect" class="w-full bg-white/10 hover:bg-white/15 border border-white/20 rounded-xl py-2.5 pl-10 pr-4 text-xs font-bold text-white focus:outline-none appearance-none cursor-pointer transition-all">
+                        <option class="text-slate-800" value="Prishtinë">Prishtinë (Kryeqytet)</option>
+                        <option class="text-slate-800" value="Prizren">Prizren</option>
+                        <option class="text-slate-800" value="Pejë">Pejë</option>
+                        <option class="text-slate-800" value="Gjakovë">Gjakovë</option>
+                        <option class="text-slate-800" value="Gjilan">Gjilan</option>
+                        <option class="text-slate-800" value="Mitrovicë">Mitrovicë</option>
+                        <option class="text-slate-800" value="Ferizaj">Ferizaj</option>
+                    </select>
+                    <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-200 pointer-events-none"></i>
+                </div>
+                <!-- AQI Widget -->
+                <div id="aqiWidget" class="bg-white/15 border border-white/20 rounded-xl px-3 py-2.5 flex items-center space-x-1.5 text-xs text-white min-w-[95px] justify-center cursor-pointer transition-all hover:bg-white/20" onclick="showAQIDetails()">
+                    <i class="fas fa-wind text-[11px] text-emerald-200" id="aqiIcon"></i>
+                    <div class="text-left leading-none">
+                        <p class="text-[8px] text-emerald-200 uppercase font-semibold">Ajri (AQI)</p>
+                        <p class="text-[10px] font-bold mt-0.5" id="aqiValue">--</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area (Scrollable containers) -->
+        <div class="flex-grow overflow-y-auto px-4 py-4 pb-24 no-scrollbar space-y-4 bg-slate-50" id="mainContent">
+            
+            <!-- SECTION 1: HOME PAGE (DEFAULT) -->
+            <div id="pageHome" class="space-y-4">
+                
+                <!-- Quick Hospital & Emergency Widget -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Urgjencat Kombëtare</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <a href="tel:194" class="bg-red-50 hover:bg-red-100 p-3 rounded-xl text-center transition-all">
+                            <i class="fas fa-ambulance text-red-500 text-lg mb-1"></i>
+                            <p class="text-[10px] font-bold text-slate-700">Ndihma e Shpejtë</p>
+                            <span class="text-[9px] font-extrabold text-red-500">194</span>
+                        </a>
+                        <a href="tel:192" class="bg-blue-50 hover:bg-blue-100 p-3 rounded-xl text-center transition-all">
+                            <i class="fas fa-shield-alt text-blue-600 text-lg mb-1"></i>
+                            <p class="text-[10px] font-bold text-slate-700">Policia e Kosovës</p>
+                            <span class="text-[9px] font-extrabold text-blue-600">192</span>
+                        </a>
+                        <a href="tel:193" class="bg-amber-50 hover:bg-amber-100 p-3 rounded-xl text-center transition-all">
+                            <i class="fas fa-fire text-amber-600 text-lg mb-1"></i>
+                            <p class="text-[10px] font-bold text-slate-700">Zjarrfikësit</p>
+                            <span class="text-[9px] font-extrabold text-amber-600">193</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Pharmacy On Duty Finder -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Farmacitë Kujdestare Sot</h3>
+                        </div>
+                        <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">Sot hapur 24h</span>
+                    </div>
+
+                    <!-- Interactive Map Component -->
+                    <div class="relative">
+                        <div id="map"></div>
+                        <div class="absolute bottom-2 left-2 z-[1000] bg-white/90 backdrop-blur-md px-2 py-1 rounded text-[9px] font-bold text-slate-600 shadow">
+                            📍 Kliko mbi pinat për detaje
+                        </div>
+                    </div>
+
+                    <!-- Kërkimi i Farmacive -->
+                <div class="relative flex items-center">
+    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+    <input type="text" id="searchPharmacy" placeholder="Kërko farmacinë me emër ose rrugë..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all" />
+    <button id="nearMeBtn" onclick="showNearbyPharmacies()" class="ml-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-1 px-2 rounded">Afër</button>
+</div>
+
+                    <!-- Pharmacy List -->
+                    <div class="space-y-2 mt-2" id="pharmacyListContainer">
+                        <!-- Filled dynamically by javascript -->
+                    </div>
+                    <!-- Caretaker Info -->
+                    <div id="caretakerInfo" class="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800">
+                        Kujdestari i sotëm: <span id="caretakerName">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Public Health Alerts -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start space-x-3">
+                    <div class="text-emerald-600 mt-0.5">
+                        <i class="fas fa-info-circle text-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Këshillë nga Instituti (IKSHPK)</h4>
+                        <p class="text-xs text-emerald-700 mt-1 leading-relaxed">
+                            Temperaturat e larta po afrohen. Rekomandohet shmangia e qëndrimit në diell direkt nga ora 11:00 deri në 16:00, sidomos për fëmijët dhe të moshuarit.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SECTION 1B: MEDICATION REMINDER -->
+            <div id="pageMeds" class="space-y-4 hidden">
+                <!-- Add Medication Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5">
+                        <i class="fas fa-prescription text-emerald-600 text-sm"></i>
+                        <span>Shto Kujtues të Ilaçeve</span>
+                    </h3>
+                    
+                    <div class="space-y-2.5">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase">Emri i Ilaçit</label>
+                            <input type="text" id="medName" placeholder="p.sh. Paracetamol, Vitaminë C..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-1">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Doza</label>
+                                <input type="text" id="medDosage" placeholder="p.sh. 500mg, 1 tabletë..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Ora e Marrjes</label>
+                                <input type="time" id="medTime" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-1">
+                            </div>
+                        </div>
+                        <button onclick="addMedication()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-md text-xs transition-all flex items-center justify-center space-x-1">
+                            <i class="fas fa-plus"></i>
+                            <span>Shto në Listë</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Medication List Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Skeda e Sotme e Ilaçeve</h3>
+                    
+                    <div id="medicationListContainer" class="space-y-2">
+                        <p class="text-xs text-slate-400 text-center py-4">Nuk keni shtuar asnjë ilaç ende.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: AI TRIAGE (GEMINI POWERED) -->
+            <div id="pageTriage" class="space-y-4 hidden flex flex-col h-full min-h-[500px]">
+                
+                <!-- Medical Disclaimer Header -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800 flex items-start space-x-2">
+                    <i class="fas fa-exclamation-triangle mt-0.5 flex-shrink-0"></i>
+                    <p>
+                        <strong>KUJDES:</strong> Ky është një asistent i inteligjencës artificiale për triazh dhe këshillim paraprak. AI <strong>nuk e zëvendëson</strong> vizitën apo diagnostikimin nga mjeku profesional! Në rast rreziku jetësor, thirrni menjëherë <strong>194</strong>.
+                    </p>
+                </div>
+
+                <!-- Chat Box Screen -->
+                <div class="flex-grow bg-white border border-slate-100 rounded-2xl shadow-soft flex flex-col h-[380px] overflow-hidden">
+                    
+                    <!-- Chat Header -->
+                    <div class="bg-slate-50 border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                            <span class="text-xs font-bold text-slate-700">Mjeku Virtual ShëndetiKS</span>
+                        </div>
+                        <button onclick="clearChat()" class="text-[10px] text-slate-400 hover:text-red-500 font-semibold">Fshij bisedën</button>
+                    </div>
+
+                    <!-- Chat Message Area -->
+                    <div id="chatMessages" class="flex-grow p-4 overflow-y-auto space-y-3 text-xs">
+                        <div class="bg-slate-100 text-slate-800 p-3 rounded-2xl rounded-tl-none max-w-[85%]">
+                            Përshëndetje! Unë jam asistent i krijuar për t'ju ndihmuar të kuptoni më mirë simptomat tuaja. 
+                            <br><br>
+                            Ju lutem më tregoni: <strong>Çfarë shqetësime apo simptoma shëndetësore keni sot?</strong>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input and Send Button -->
+                    <div class="p-3 border-t border-slate-100 bg-slate-50 flex items-center space-x-2">
+                        <button onclick="startVoiceInput()" id="micBtn" class="w-10 h-10 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-xl flex items-center justify-center transition-all active:scale-95" title="Flisni simptomat">
+                            <i class="fas fa-microphone" id="micIcon"></i>
+                        </button>
+                        <input type="text" id="chatInput" placeholder="Përshkruaj simptomat (p.sh. kokëdhimbje...)" class="flex-grow bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500" onkeydown="handleChatEnter(event)">
+                        <button onclick="sendMessageToAI()" id="sendBtn" class="w-10 h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center transition-all active:scale-95">
+                            <i class="fas fa-paper-plane" id="sendIcon"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SECTION 3: BLOOD DONATION (DHURIMI I GJAKUT) -->
+            <div id="pageBlood" class="space-y-4 hidden">
+                
+                <!-- Donation Stats & Needs Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Kërkesat Urgjente për Gjak</h3>
+                        <span class="text-[10px] bg-red-100 text-red-700 font-extrabold px-2.5 py-0.5 rounded-full flex items-center space-x-1 animate-pulse">
+                            <i class="fas fa-circle text-[6px]"></i>
+                            <span>LIVE NGA QKTGj</span>
+                        </span>
+                    </div>
+
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        Qendra Kombëtare e Transfuzionit të Gjakut në Prishtinë (QKUK) dhe qendrat rajonale po kërkojnë me urgjencë grupet e gjakut të shënuara më poshtë për pacientët në operacione kritike:
+                    </p>
+
+                    <!-- Blood Group List & Urgency Indicators -->
+                    <div class="space-y-3">
+                        <!-- Group O- -->
+                        <div class="bg-red-50/50 rounded-xl p-3 border border-red-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-10 h-10 rounded-full bg-red-500 text-white font-extrabold text-sm flex items-center justify-center shadow">O-</span>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-800">Grupi Universal O Negativ</h4>
+                                    <p class="text-[10px] text-red-600 font-semibold">Kritike - Nevojiten 12 dhurues sot!</p>
+                                </div>
+                            </div>
+                            <div class="w-16 bg-red-200 h-2 rounded-full overflow-hidden">
+                                <div class="bg-red-600 h-full w-[25%] rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <!-- Group A+ -->
+                        <div class="bg-amber-50/40 rounded-xl p-3 border border-amber-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-10 h-10 rounded-full bg-amber-500 text-white font-extrabold text-sm flex items-center justify-center shadow">A+</span>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-800">Grupi A Pozitiv</h4>
+                                    <p class="text-[10px] text-amber-600 font-semibold">Urgjencë mesatare - Mungesë rezervash</p>
+                                </div>
+                            </div>
+                            <div class="w-16 bg-amber-200 h-2 rounded-full overflow-hidden">
+                                <div class="bg-amber-500 h-full w-[60%] rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <!-- Group B- -->
+                        <div class="bg-red-50/50 rounded-xl p-3 border border-red-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-10 h-10 rounded-full bg-red-500 text-white font-extrabold text-sm flex items-center justify-center shadow">B-</span>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-800">Grupi B Negativ</h4>
+                                    <p class="text-[10px] text-red-600 font-semibold">Kritike - Vetëm 2 doza në stok!</p>
+                                </div>
+                            </div>
+                            <div class="w-16 bg-red-200 h-2 rounded-full overflow-hidden">
+                                <div class="bg-red-600 h-full w-[15%] rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Register as a donor button -->
+                    <button id="donorBtn" onclick="toggleDonorRegistration()" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl shadow-lg text-xs transition-all flex items-center justify-center space-x-2">
+                        <i id="donorIcon" class="fas fa-heart text-sm animate-pulse"></i>
+                        <span id="donorBtnText">Regjistrohu si Dhurues Vullnetar</span>
+                    </button>
+                </div>
+
+                <!-- Donation Eligibility Quiz Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">A mund të dhuroj gjak sot?</h3>
+                    <p class="text-[11px] text-slate-500">Plotësoni pyetësorin e shpejtë për të parë nëse jeni të kualifikuar për dhurim.</p>
+                    
+                    <div class="space-y-2.5" id="bloodQuizContainer">
+                        <div class="text-xs space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span>1. A jeni mbi 18 vjeç dhe nën 65 vjeç?</span>
+                                <div class="flex space-x-1">
+                                    <button onclick="setQuizAnswer(1, true)" id="q1Yes" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Po</button>
+                                    <button onclick="setQuizAnswer(1, false)" id="q1No" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Jo</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>2. A peshoni mbi 50 kg?</span>
+                                <div class="flex space-x-1">
+                                    <button onclick="setQuizAnswer(2, true)" id="q2Yes" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Po</button>
+                                    <button onclick="setQuizAnswer(2, false)" id="q2No" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Jo</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>3. A keni bërë tatuazh apo piercing në 6 muajt e fundit?</span>
+                                <div class="flex space-x-1">
+                                    <button onclick="setQuizAnswer(3, true)" id="q3Yes" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Po</button>
+                                    <button onclick="setQuizAnswer(3, false)" id="q3No" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Jo</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>4. A keni ndonjë grip ose jeni duke marrë antibiotikë tani?</span>
+                                <div class="flex space-x-1">
+                                    <button onclick="setQuizAnswer(4, true)" id="q4Yes" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Po</button>
+                                    <button onclick="setQuizAnswer(4, false)" id="q4No" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold text-[10px] transition-colors">Jo</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="evaluateBloodQuiz()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl text-xs transition-all mt-1">
+                            Kontrollo Kualifikimin
+                        </button>
+                        <div id="quizResult" class="hidden p-2.5 rounded-xl text-[10.5px] leading-relaxed font-semibold"></div>
+                    </div>
+                </div>
+
+                <!-- Transfusion Centers Card -->
+                <div class="bg-white rounded-2xl p-4 shadow-soft border border-slate-100 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Qendrat e Transfuzionit në Kosovë</h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+                            <h4 class="font-bold text-slate-800">QKTGj Prishtinë (QKUK)</h4>
+                            <p class="text-[10px] text-slate-500">Rruga e Spitalit, Prishtinë • Hapur: 08:00 - 18:00</p>
+                            <a href="tel:038500600" class="text-[9px] text-emerald-600 font-bold flex items-center mt-1"><i class="fas fa-phone-alt mr-1"></i> Tel: 038 500 600 (Lokali 2045)</a>
+                        </div>
+                        <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+                            <h4 class="font-bold text-slate-800">Qendra Rajonale Prizren</h4>
+                            <p class="text-[10px] text-slate-500">Spitali Rajonal Prizren • Hapur: 08:00 - 15:00</p>
+                        </div>
+                        <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+                            <h4 class="font-bold text-slate-800">Qendra Rajonale Pejë</h4>
+                            <p class="text-[10px] text-slate-500">Spitali Rajonal Pejë • Hapur: 08:00 - 15:00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: INFO -->
+            <div id="pageInfo" class="space-y-4 hidden text-xs leading-relaxed text-slate-600">
+                <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 text-center space-y-3">
+                    <i class="fas fa-hand-holding-medical text-5xl text-emerald-500"></i>
+                    <h3 class="text-base font-bold text-slate-800">Pse Kosovës i duhet ShëndetiKS?</h3>
+                    <p class="text-left">
+                        <strong>Problem real në Kosovë:</strong> Farmacitë kujdestare shpesh ndryshojnë dhe qytetarët nuk gjejnë informacione të sakta në mes të natës. QKUK vuan nga mbingarkesa pasi njerëzit shkojnë në emergjencë edhe për simptoma të thjeshta që mund të kurohen në shtëpi ose me këshilla të thjeshta.
+                    </p>
+                    <p class="text-left">
+                        <strong>Zgjidhja jonë:</strong> Duke digjitalizuar dhe integruar oraret e farmacive live, duke shtuar hartën interaktive për gjetje të lehtë, duke integruar AI për triazhim paraprak, dhe duke ofruar thirrje direkte në SOS, ne shpëtojmë jetë dhe lehtësojmë punën e mjekëve tanë heroikë në Kosovë!
+                    </p>
+
+                    <button id="installAppBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg text-xs transition-all">
+                        <i class="fas fa-download mr-1"></i>
+                        Instalo aplikacionin
+                    </button>
+                    <p id="installHint" class="text-[11px] text-slate-400">Nëse nuk hapet dritarja automatike: Chrome ⋮ → <strong>Add to Home screen</strong>.</p>
+                </div>
+
+                <!-- Emergency Health Card (Karta Shëndetësore Personale) -->
+                <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 space-y-3 text-left">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1.5">
+                        <i class="fas fa-id-card text-emerald-500"></i>
+                        <span>Karta Shëndetësore Personale</span>
+                    </h4>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Plotësoni të dhënat tuaja shëndetësore më poshtë. Kjo kartë shfaqet automatikisht te butoni i kuq <strong>SOS</strong> në rast urgjence për t'i ndihmuar mjekët.
+                    </p>
+                    <div class="space-y-2.5">
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-400 uppercase">Emri dhe Mbiemri</label>
+                            <input type="text" id="profileName" oninput="saveProfileInfo()" placeholder="Emri juaj..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-0.5">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[9px] font-bold text-slate-400 uppercase">Grupi i Gjakut</label>
+                                <select id="profileBlood" onchange="saveProfileInfo()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-0.5">
+                                    <option value="">Zgjidhni...</option>
+                                    <option value="O+">O Pozitiv (O+)</option>
+                                    <option value="O-">O Negativ (O-)</option>
+                                    <option value="A+">A Pozitiv (A+)</option>
+                                    <option value="A-">A Negativ (A-)</option>
+                                    <option value="B+">B Pozitiv (B+)</option>
+                                    <option value="B-">B Negativ (B-)</option>
+                                    <option value="AB+">AB Pozitiv (AB+)</option>
+                                    <option value="AB-">AB Negativ (AB-)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-bold text-slate-400 uppercase">Kontakt Urgjence (Tel)</label>
+                                <input type="text" id="profileEmergencyPhone" oninput="saveProfileInfo()" placeholder="p.sh. +38344..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-0.5">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-400 uppercase">Alergjitë / Sëmundjet Kronike</label>
+                            <textarea id="profileAllergies" oninput="saveProfileInfo()" placeholder="p.sh. Penicilinë, Astmë, Diabet (opsionale)..." rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all mt-0.5 resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI API Key Card -->
+                <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 space-y-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-1.5">
+                        <i class="fas fa-key text-emerald-500"></i>
+                        <span>Integrimi i Gemini AI</span>
+                    </h4>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Për një bisedë me AI inteligjente dhe dinamike, vendosni një <strong>Gemini API Key</strong> më poshtë. Key ruhet vetëm në shfletuesin tuaj (localStorage).
+                    </p>
+                    <div class="flex space-x-2">
+                        <input type="password" id="geminiApiKeyInput" placeholder="Vendosni Gemini API Key..." class="flex-grow bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500 focus:bg-white transition-all">
+                        <button onclick="saveGeminiKey()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-4 py-2 rounded-xl text-xs transition-all">
+                            Ruaj
+                        </button>
+                    </div>
+                    <div id="keyStatusMessage" class="text-[10px] font-semibold text-slate-400 hidden"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Custom Toast Notifications Inside Emulator -->
+        <div id="toast" class="absolute bottom-20 left-4 right-4 bg-slate-900/90 text-white text-[11px] px-4 py-3 rounded-xl shadow-xl z-50 transform translate-y-32 opacity-0 transition-all duration-300 flex items-center space-x-2">
+            <i class="fas fa-info-circle text-emerald-400 text-base"></i>
+            <span id="toastMessage">Sistemi u ngarkua me sukses.</span>
+        </div>
+
+        <!-- Bottom Tab Navigation Bar -->
+        <div id="bottomNav" class="absolute bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex justify-around items-center px-2 z-30 shadow-2xl">
+            <button onclick="switchTab('home')" class="flex flex-col items-center space-y-0.5 text-emerald-600 flex-1" id="tabHome">
+                <i class="fas fa-home text-base"></i>
+                <span class="text-[8.5px] font-bold">Kryesore</span>
+            </button>
+            <button onclick="switchTab('meds')" class="flex flex-col items-center space-y-0.5 text-slate-400 hover:text-emerald-500 transition-colors flex-1" id="tabMeds">
+                <i class="fas fa-clock-rotate-left text-base"></i>
+                <span class="text-[8.5px] font-bold">Kujtuesi</span>
+            </button>
+            <button onclick="switchTab('triage')" class="flex flex-col items-center space-y-0.5 text-slate-400 hover:text-emerald-500 transition-colors flex-1" id="tabTriage">
+                <i class="fas fa-robot text-base"></i>
+                <span class="text-[8.5px] font-bold">AI Triazh</span>
+            </button>
+            <button onclick="switchTab('blood')" class="flex flex-col items-center space-y-0.5 text-slate-400 hover:text-emerald-500 transition-colors flex-1" id="tabBlood">
+                <i class="fas fa-tint text-base"></i>
+                <span class="text-[8.5px] font-bold">Gjak</span>
+            </button>
+            <button onclick="switchTab('info')" class="flex flex-col items-center space-y-0.5 text-slate-400 hover:text-emerald-500 transition-colors flex-1" id="tabInfo">
+                <i class="fas fa-user-md text-base"></i>
+                <span class="text-[8.5px] font-bold">Profili</span>
+            </button>
+        </div>
+
+    </div>
+
+   <script src="app.js"></script>
+</body>
+</html>
